@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chess Master Pro</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;700;900&family=Orbitron:wght@600;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#1a1a1a;--surface:#242424;--surface2:#2d2d2d;
+  --border:#3a3a3a;--accent:#769656;--accent2:#a8d05a;
+  --blue:#4a90d9;--text:#e8e8e8;--dim:#888;
+  --gl:#eeeed2;--gd:#769656;
+  --sq:min(56px, calc((100vw - 80px)/8));
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:'Tajawal',sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:12px 8px 32px;}
+
+/* HEADER */
+.hdr{display:flex;align-items:center;gap:10px;margin-bottom:16px;}
+.hdr-logo{font-size:1.6rem;}
+.hdr h1{font-family:'Orbitron',sans-serif;font-size:1.3rem;font-weight:900;letter-spacing:3px;color:var(--accent2);}
+
+/* LAYOUT */
+.wrap{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;justify-content:center;width:100%;max-width:980px;}
+
+/* BOARD SECTION */
+.board-section{display:flex;flex-direction:column;align-items:center;gap:0;}
+
+/* Player strips */
+.pstrip{
+  width:calc(var(--sq)*8 + 20px);
+  background:var(--surface);border:1px solid var(--border);border-radius:8px;
+  padding:8px 12px;display:flex;align-items:center;gap:10px;
+  margin-bottom:4px;
+}
+.pstrip.bottom{margin-top:4px;margin-bottom:0;}
+.pav{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex-shrink:0;}
+.pav.bot{background:#2a3a2a;border:2px solid var(--accent);}
+.pav.you{background:#2a2a3a;border:2px solid var(--blue);}
+.pinfo{flex:1;min-width:0;}
+.pname{font-weight:700;font-size:.9rem;}
+.pelo{font-size:.7rem;color:var(--dim);}
+.pcap{font-size:.85rem;min-height:18px;display:flex;flex-wrap:wrap;gap:1px;margin-top:2px;}
+.pclock{
+  font-family:'Orbitron',sans-serif;font-size:1rem;font-weight:900;
+  background:var(--surface2);border:1px solid var(--border);
+  border-radius:6px;padding:6px 10px;min-width:68px;text-align:center;
+  color:var(--dim);transition:all .3s;
+}
+.pclock.active{color:var(--text);border-color:var(--accent);box-shadow:0 0 8px #76965644;}
+.pclock.low{color:#e74c3c;border-color:#e74c3c;animation:pulse-clock .5s infinite alternate;}
+.pclock.hidden{display:none;}
+@keyframes pulse-clock{from{opacity:1}to{opacity:.5}}
+
+/* BOARD */
+.board-outer{
+  border:3px solid #555;border-radius:4px;overflow:hidden;
+  box-shadow:0 8px 32px #00000088;
+  display:inline-block;
+}
+.board-with-ranks{display:flex;align-items:stretch;}
+.ranks-col{display:flex;flex-direction:column;width:20px;flex-shrink:0;}
+.ranks-col .lb{flex:1;display:flex;align-items:center;justify-content:center;font-size:.6rem;color:#999;font-family:'Orbitron',sans-serif;user-select:none;}
+.files-row{display:flex;margin-right:20px;}
+.files-row .lb{width:var(--sq);text-align:center;font-size:.6rem;color:#999;font-family:'Orbitron',sans-serif;padding:3px 0;user-select:none;}
+
+#board{
+  display:grid;
+  grid-template-columns:repeat(8, var(--sq));
+  grid-template-rows:repeat(8, var(--sq));
+  width:calc(var(--sq)*8);height:calc(var(--sq)*8);
+}
+.sq{
+  width:var(--sq);height:var(--sq);
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;position:relative;user-select:none;
+}
+.sq.light{background:var(--gl);}
+.sq.dark{background:var(--gd);}
+.sq.sel{background:#f6f669bb!important;outline:3px solid #baca2b;outline-offset:-3px;}
+.sq.lf,.sq.lt{background:#f6f66955!important;}
+.sq.hint::after{content:'';width:32%;height:32%;background:#00000030;border-radius:50%;position:absolute;pointer-events:none;z-index:2;}
+.sq.hcap{background:radial-gradient(circle, transparent 58%, #00000030 58%)!important;}
+.sq.chk{background:#e74c3c99!important;}
+.sq:hover{filter:brightness(1.08);}
+.sq span{
+  font-size:calc(var(--sq)*0.76);line-height:1;
+  display:block;pointer-events:none;position:relative;z-index:1;
+}
+
+/* SIDE PANEL */
+.side{display:flex;flex-direction:column;gap:12px;width:270px;min-width:240px;}
+
+/* BOT MESSAGE */
+.msg-box{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:12px;}
+.mlabel{font-size:.65rem;color:var(--dim);letter-spacing:2px;text-transform:uppercase;margin-bottom:6px;}
+#bmsg{font-size:.88rem;line-height:1.6;color:var(--text);min-height:48px;border-right:3px solid var(--accent);padding-right:8px;}
+#bmsg.fl{animation:fl .3s;}
+@keyframes fl{0%,100%{opacity:1}50%{opacity:.4}}
+.think{display:none;align-items:center;gap:4px;margin-top:6px;}
+.think.on{display:flex;}
+.dot{width:5px;height:5px;background:var(--accent);border-radius:50%;animation:bk .6s infinite alternate;}
+.dot:nth-child(2){animation-delay:.2s;}.dot:nth-child(3){animation-delay:.4s;}
+@keyframes bk{from{opacity:.2}to{opacity:1}}
+
+/* ELO */
+.elo-box{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:12px;}
+.elo-hdr{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;}
+.elo-left .lbl{font-size:.65rem;color:var(--dim);letter-spacing:1px;text-transform:uppercase;}
+.elo-tier{font-size:.72rem;color:var(--accent2);margin-top:3px;}
+#elo-val{font-family:'Orbitron',sans-serif;font-size:1.2rem;font-weight:900;color:var(--accent2);}
+input[type=range]{
+  -webkit-appearance:none;width:100%;height:5px;border-radius:3px;
+  background:linear-gradient(to right,var(--accent) var(--p,44%),#444 var(--p,44%));
+  outline:none;cursor:pointer;
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:16px;height:16px;border-radius:50%;
+  background:var(--accent2);border:2px solid #fff3;
+  box-shadow:0 0 6px var(--accent);cursor:pointer;
+}
+.emarks{display:flex;justify-content:space-between;font-size:.58rem;color:var(--dim);margin-top:3px;font-family:'Orbitron',sans-serif;}
+
+/* OPTIONS */
+.opts-box{background:var(--surface);border:1px solid var(--border);border-radius:8px;overflow:hidden;}
+.opts-title{
+  padding:10px 12px;font-size:.7rem;letter-spacing:2px;text-transform:uppercase;
+  color:var(--dim);cursor:pointer;display:flex;justify-content:space-between;align-items:center;
+  user-select:none;
+}
+.opts-title:hover{color:var(--text);}
+.opts-body{display:none;padding:0 12px 12px;}
+.opts-body.open{display:block;}
+.opt-row{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:7px 0;border-bottom:1px solid #ffffff08;
+}
+.opt-row:last-child{border-bottom:none;}
+.opt-name{font-size:.82rem;color:var(--text);}
+.opt-sub{font-size:.68rem;color:var(--dim);}
+
+/* Toggle switch */
+.tog{position:relative;width:38px;height:20px;flex-shrink:0;}
+.tog input{opacity:0;width:0;height:0;}
+.togsl{
+  position:absolute;inset:0;background:#444;border-radius:20px;cursor:pointer;transition:.3s;
+}
+.togsl:before{content:'';position:absolute;width:14px;height:14px;left:3px;top:3px;background:#888;border-radius:50%;transition:.3s;}
+.tog input:checked+.togsl{background:var(--accent);}
+.tog input:checked+.togsl:before{transform:translateX(18px);background:#fff;}
+
+/* Time select */
+.tsel{
+  background:var(--surface2);border:1px solid var(--border);color:var(--text);
+  border-radius:4px;padding:3px 6px;font-family:'Tajawal',sans-serif;font-size:.8rem;
+  cursor:pointer;outline:none;
+}
+.tsel:focus{border-color:var(--accent);}
+
+/* STATUS */
+.stat-box{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px 12px;}
+.srow{display:flex;justify-content:space-between;align-items:center;padding:3px 0;border-bottom:1px solid #ffffff06;}
+.srow:last-child{border-bottom:none;}
+.sk{font-size:.72rem;color:var(--dim);}
+.sv{font-size:.75rem;font-weight:700;color:var(--text);font-family:'Orbitron',sans-serif;}
+
+/* BUTTONS */
+.btns{display:flex;gap:8px;}
+.btn{
+  flex:1;padding:10px 6px;border:none;border-radius:6px;
+  font-family:'Tajawal',sans-serif;font-size:.88rem;font-weight:700;
+  cursor:pointer;transition:all .2s;
+}
+.bp{background:linear-gradient(135deg,#4a7a2a,var(--accent));color:#fff;box-shadow:0 3px 12px #76965633;}
+.bp:hover{transform:translateY(-1px);box-shadow:0 4px 18px #76965655;}
+.bs{background:var(--surface2);color:var(--dim);border:1px solid var(--border);}
+.bs:hover{color:var(--text);border-color:var(--accent);}
+
+/* OVERLAY */
+#ov{display:none;position:fixed;inset:0;background:#000000bb;backdrop-filter:blur(5px);z-index:300;align-items:center;justify-content:center;}
+#ov.on{display:flex;}
+.ocard{background:var(--surface);border:1px solid #555;border-radius:12px;padding:36px 30px;text-align:center;max-width:340px;width:90%;box-shadow:0 0 50px #00000088;}
+.oico{font-size:3rem;margin-bottom:10px;}
+.otitle{font-family:'Orbitron',sans-serif;font-size:1.4rem;color:var(--accent2);margin-bottom:6px;}
+.osub{color:var(--dim);font-size:.88rem;line-height:1.6;margin-bottom:20px;}
+.obtn{padding:11px 28px;background:var(--accent);color:#fff;border:none;border-radius:6px;font-family:'Tajawal',sans-serif;font-size:.95rem;font-weight:700;cursor:pointer;}
+
+/* Promo modal */
+#promo-modal{display:none;position:fixed;inset:0;background:#000000cc;z-index:400;align-items:center;justify-content:center;}
+#promo-modal.on{display:flex;}
+.promo-card{background:var(--surface);border:2px solid var(--accent);border-radius:10px;padding:24px;text-align:center;}
+.promo-card h3{color:var(--accent2);margin-bottom:14px;font-size:1rem;}
+.promo-pieces{display:flex;gap:12px;justify-content:center;font-size:2.5rem;cursor:pointer;}
+.promo-pieces span:hover{transform:scale(1.2);}
+
+@media(max-width:580px){
+  .side{width:100%;max-width:calc(var(--sq)*8 + 20px);}
+}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="hdr-logo">♟</div>
+  <h1>CHESS MASTER</h1>
+</div>
+
+<div class="wrap">
+
+  <!-- BOARD SECTION -->
+  <div class="board-section">
+
+    <!-- Bot strip (top / black) -->
+    <div class="pstrip" id="strip-bot">
+      <div class="pav bot">🤖</div>
+      <div class="pinfo">
+        <div class="pname">إبليس <span id="bot-elo-badge" style="font-size:.7rem;color:var(--dim);font-weight:400"></span></div>
+        <div class="pcap" id="bot-cap"></div>
+      </div>
+      <div class="pclock hidden" id="clock-bot">10:00</div>
+    </div>
+
+    <!-- Board -->
+    <div class="board-with-ranks">
+      <div class="ranks-col" id="rcol"></div>
+      <div>
+        <div class="board-outer"><div id="board"></div></div>
+        <div class="files-row" id="frow"></div>
+      </div>
+    </div>
+
+    <!-- Player strip (bottom / white) -->
+    <div class="pstrip bottom" id="strip-you">
+      <div class="pav you">👤</div>
+      <div class="pinfo">
+        <div class="pname">أنت (أبيض)</div>
+        <div class="pcap" id="you-cap"></div>
+      </div>
+      <div class="pclock hidden" id="clock-you">10:00</div>
+    </div>
+
+  </div>
+
+  <!-- SIDE -->
+  <div class="side">
+
+    <!-- Bot message -->
+    <div class="msg-box">
+      <div class="mlabel">💬 البوت</div>
+      <div id="bmsg">اختار مستواك واضغط لعبة جديدة! 🎯</div>
+      <div class="think" id="think"><div class="dot"></div><div class="dot"></div><div class="dot"></div><span style="font-size:.72rem;color:var(--dim)">بيفكر...</span></div>
+      <div id="sf-status" style="font-size:.68rem;color:var(--dim);margin-top:6px;padding-top:6px;border-top:1px solid #333;">⏳ بيتحمل Stockfish...</div>
+    </div>
+
+    <!-- ELO -->
+    <div class="elo-box">
+      <div class="elo-hdr">
+        <div class="elo-left">
+          <div class="lbl">⚡ مستوى البوت (ELO)</div>
+          <div class="elo-tier" id="elo-tier">Intermediate</div>
+        </div>
+        <div id="elo-val">1200</div>
+      </div>
+      <input type="range" id="elo-sl" min="200" max="3000" step="50" value="1200" oninput="setElo(+this.value)">
+      <div class="emarks"><span>200</span><span>800</span><span>1400</span><span>2000</span><span>2600</span><span>3000</span></div>
+    </div>
+
+    <!-- OPTIONS -->
+    <div class="opts-box">
+      <div class="opts-title" onclick="toggleOpts()">
+        <span>⚙️ الخيارات</span>
+        <span id="opts-arr">▼</span>
+      </div>
+      <div class="opts-body" id="opts-body">
+
+        <!-- Time control -->
+        <div class="opt-row">
+          <div><div class="opt-name">⏱ وقت اللعبة</div><div class="opt-sub">لكل لاعب</div></div>
+          <select class="tsel" id="time-sel" onchange="onTimeChange()">
+            <option value="0">بدون وقت</option>
+            <option value="180">3 دقائق</option>
+            <option value="300" selected>5 دقائق</option>
+            <option value="600">10 دقائق</option>
+            <option value="900">15 دقائق</option>
+            <option value="1800">30 دقيقة</option>
+          </select>
+        </div>
+
+        <!-- Hints -->
+        <div class="opt-row">
+          <div><div class="opt-name">💡 تلميحات الحركات</div><div class="opt-sub">دوائر على الحركات الممكنة</div></div>
+          <label class="tog"><input type="checkbox" id="opt-hints" checked onchange="render()"><span class="togsl"></span></label>
+        </div>
+
+        <!-- Highlight last move -->
+        <div class="opt-row">
+          <div><div class="opt-name">🟡 تمييز آخر حركة</div><div class="opt-sub">تلوين مربع البوت</div></div>
+          <label class="tog"><input type="checkbox" id="opt-lmove" checked onchange="render()"><span class="togsl"></span></label>
+        </div>
+
+        <!-- Sound -->
+        <div class="opt-row">
+          <div><div class="opt-name">🔊 صوت الحركات</div><div class="opt-sub">صوت عند كل حركة</div></div>
+          <label class="tog"><input type="checkbox" id="opt-sound" checked><span class="togsl"></span></label>
+        </div>
+
+        <!-- Bot think time -->
+        <div class="opt-row">
+          <div><div class="opt-name">🤔 سرعة البوت</div><div class="opt-sub">تأخير التفكير</div></div>
+          <select class="tsel" id="think-sel">
+            <option value="100">فوري</option>
+            <option value="400" selected>عادي</option>
+            <option value="900">بطيء</option>
+          </select>
+        </div>
+
+        <!-- Flip board -->
+        <div class="opt-row">
+          <div><div class="opt-name">🔄 قلب الرقعة</div><div class="opt-sub">أنت تلعب بالأسود</div></div>
+          <label class="tog"><input type="checkbox" id="opt-flip" onchange="render()"><span class="togsl"></span></label>
+        </div>
+
+        <!-- Bot messages -->
+        <div class="opt-row">
+          <div><div class="opt-name">💬 رسائل البوت</div><div class="opt-sub">الاستفزاز والتعليقات</div></div>
+          <label class="tog"><input type="checkbox" id="opt-msgs" checked><span class="togsl"></span></label>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Status -->
+    <div class="stat-box">
+      <div class="srow"><span class="sk">الدور</span><span class="sv" id="st-turn">أنت</span></div>
+      <div class="srow"><span class="sk">الحركة</span><span class="sv" id="st-mv">1</span></div>
+      <div class="srow"><span class="sk">المرحلة</span><span class="sv" id="st-ph">افتتاح</span></div>
+      <div class="srow"><span class="sk">الحالة</span><span class="sv" id="st-st">—</span></div>
+    </div>
+
+    <!-- Buttons -->
+    <div class="btns">
+      <button class="btn bp" onclick="newGame()">🔄 جديدة</button>
+      <button class="btn bs" onclick="undoMove()">↩ تراجع</button>
+      <button class="btn bs" onclick="offerDraw()">🤝 تعادل</button>
+      <button class="btn bs" onclick="resign()">🏳 استسلام</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- Promo modal -->
+<div id="promo-modal">
+  <div class="promo-card">
+    <h3>اختار القطعة للترقية ♟→?</h3>
+    <div class="promo-pieces" id="promo-choices"></div>
+  </div>
+</div>
+
+<!-- Game over overlay -->
+<div id="ov">
+  <div class="ocard">
+    <div class="oico" id="ov-ico">🏆</div>
+    <div class="otitle" id="ov-ttl"></div>
+    <div class="osub" id="ov-sub"></div>
+    <button class="obtn" onclick="newGame()">🔄 لعبة جديدة</button>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+//  PIECES & CONSTANTS
+// ═══════════════════════════════════════════════════════
+const UNI={wK:'♔',wQ:'♕',wR:'♖',wB:'♗',wN:'♘',wP:'♙',bK:'♚',bQ:'♛',bR:'♜',bB:'♝',bN:'♞',bP:'♟'};
+const VAL={P:100,N:325,B:335,R:500,Q:975,K:20000};
+
+// Piece-square tables (from white's perspective, rank 1 = index 7)
+const PST={
+  P:[[0,0,0,0,0,0,0,0],[50,50,50,50,50,50,50,50],[10,10,20,30,30,20,10,10],[5,5,10,25,25,10,5,5],[0,0,0,20,20,0,0,0],[5,-5,-10,0,0,-10,-5,5],[5,10,10,-20,-20,10,10,5],[0,0,0,0,0,0,0,0]],
+  N:[[-50,-40,-30,-30,-30,-30,-40,-50],[-40,-20,0,0,0,0,-20,-40],[-30,0,10,15,15,10,0,-30],[-30,5,15,20,20,15,5,-30],[-30,0,15,20,20,15,0,-30],[-30,5,10,15,15,10,5,-30],[-40,-20,0,5,5,0,-20,-40],[-50,-40,-30,-30,-30,-30,-40,-50]],
+  B:[[-20,-10,-10,-10,-10,-10,-10,-20],[-10,0,0,0,0,0,0,-10],[-10,0,5,10,10,5,0,-10],[-10,5,5,10,10,5,5,-10],[-10,0,10,10,10,10,0,-10],[-10,10,10,10,10,10,10,-10],[-10,5,0,0,0,0,5,-10],[-20,-10,-10,-10,-10,-10,-10,-20]],
+  R:[[0,0,0,0,0,0,0,0],[5,10,10,10,10,10,10,5],[-5,0,0,0,0,0,0,-5],[-5,0,0,0,0,0,0,-5],[-5,0,0,0,0,0,0,-5],[-5,0,0,0,0,0,0,-5],[-5,0,0,0,0,0,0,-5],[0,0,0,5,5,0,0,0]],
+  Q:[[-20,-10,-10,-5,-5,-10,-10,-20],[-10,0,0,0,0,0,0,-10],[-10,0,5,5,5,5,0,-10],[-5,0,5,5,5,5,0,-5],[0,0,5,5,5,5,0,-5],[-10,5,5,5,5,5,0,-10],[-10,0,5,0,0,0,0,-10],[-20,-10,-10,-5,-5,-10,-10,-20]],
+  K:[[-30,-40,-40,-50,-50,-40,-40,-30],[-30,-40,-40,-50,-50,-40,-40,-30],[-30,-40,-40,-50,-50,-40,-40,-30],[-30,-40,-40,-50,-50,-40,-40,-30],[-20,-30,-30,-40,-40,-30,-30,-20],[-10,-20,-20,-20,-20,-20,-20,-10],[20,20,0,0,0,0,20,20],[20,30,10,0,0,10,30,20]]
+};
+
+// ═══════════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════════
+let G; // game state object
+
+function mkState(){
+  return {
+    board: mkBoard(),
+    turn: 'w',
+    cast: {wK:true,wQ:true,bK:true,bQ:true},
+    ep: null,
+    last: null,
+    hist: [],
+    botCap: [], youCap: [],
+    fullMv: 1,
+    gameOver: false,
+    sel: null,
+    // clocks
+    timeW: 0, timeB: 0, timerInterval: null,
+    promoResolve: null,
+  };
+}
+
+function mkBoard(){
+  const b=Array(8).fill(null).map(()=>Array(8).fill(null));
+  ['bR','bN','bB','bQ','bK','bB','bN','bR'].forEach((p,c)=>b[0][c]=p);
+  for(let c=0;c<8;c++)b[1][c]='bP';
+  for(let c=0;c<8;c++)b[6][c]='wP';
+  ['wR','wN','wB','wQ','wK','wB','wN','wR'].forEach((p,c)=>b[7][c]=p);
+  return b;
+}
+
+let ELO=1200;
+
+// ═══════════════════════════════════════════════════════
+//  MOVE GENERATION
+// ═══════════════════════════════════════════════════════
+const cl=p=>p?p[0]:null;
+const tp=p=>p?p[1]:null;
+
+function rawMoves(r,c,b,ep,cast){
+  const p=b[r][c]; if(!p)return[];
+  const col=cl(p),t=tp(p); const mv=[];
+  const slide=(dr,dc)=>{let nr=r+dr,nc=c+dc;while(nr>=0&&nr<8&&nc>=0&&nc<8){if(b[nr][nc]){if(cl(b[nr][nc])!==col)mv.push([nr,nc]);break;}mv.push([nr,nc]);nr+=dr;nc+=dc;};};
+  if(t==='P'){
+    const d=col==='w'?-1:1,sr=col==='w'?6:1;
+    if(r+d>=0&&r+d<8&&!b[r+d][c]){mv.push([r+d,c]);if(r===sr&&!b[r+2*d][c])mv.push([r+2*d,c]);}
+    for(const dc of[-1,1]){const nr=r+d,nc=c+dc;if(nc>=0&&nc<8&&nr>=0&&nr<8){if(b[nr][nc]&&cl(b[nr][nc])!==col)mv.push([nr,nc]);if(ep&&ep[0]===nr&&ep[1]===nc)mv.push([nr,nc]);}}
+  }else if(t==='N'){for(const[dr,dc]of[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]){const nr=r+dr,nc=c+dc;if(nr>=0&&nr<8&&nc>=0&&nc<8&&cl(b[nr][nc])!==col)mv.push([nr,nc]);}}
+  else if(t==='B'){slide(-1,-1);slide(-1,1);slide(1,-1);slide(1,1);}
+  else if(t==='R'){slide(-1,0);slide(1,0);slide(0,-1);slide(0,1);}
+  else if(t==='Q'){slide(-1,-1);slide(-1,1);slide(1,-1);slide(1,1);slide(-1,0);slide(1,0);slide(0,-1);slide(0,1);}
+  else if(t==='K'){
+    for(const[dr,dc]of[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]]){const nr=r+dr,nc=c+dc;if(nr>=0&&nr<8&&nc>=0&&nc<8&&cl(b[nr][nc])!==col)mv.push([nr,nc]);}
+    if(cast){
+      if(col==='w'){if(cast.wK&&!b[7][5]&&!b[7][6]&&b[7][7]==='wR')mv.push([7,6]);if(cast.wQ&&!b[7][3]&&!b[7][2]&&!b[7][1]&&b[7][0]==='wR')mv.push([7,2]);}
+      else{if(cast.bK&&!b[0][5]&&!b[0][6]&&b[0][7]==='bR')mv.push([0,6]);if(cast.bQ&&!b[0][3]&&!b[0][2]&&!b[0][1]&&b[0][0]==='bR')mv.push([0,2]);}
+    }
+  }
+  return mv;
+}
+
+function applyB(b,fr,fc,tr,tc,ep,promo){
+  const nb=b.map(r=>[...r]); const p=nb[fr][fc];
+  if(tp(p)==='P'&&Math.abs(fc-tc)===1&&!b[tr][tc])nb[fr][tc]=null;
+  nb[tr][tc]=p; nb[fr][fc]=null;
+  if(tp(p)==='P'&&(tr===0||tr===7))nb[tr][tc]=(cl(p))+(promo||'Q');
+  if(tp(p)==='K'){if(tc===6&&fc===4){nb[fr][5]=nb[fr][7];nb[fr][7]=null;}if(tc===2&&fc===4){nb[fr][3]=nb[fr][0];nb[fr][0]=null;}}
+  return nb;
+}
+
+function findK(b,col){for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(b[r][c]===(col+'K'))return[r,c];return null;}
+
+function attacked(b,r,c,by){
+  for(let fr=0;fr<8;fr++)for(let fc=0;fc<8;fc++)
+    if(cl(b[fr][fc])===by&&rawMoves(fr,fc,b,null,null).some(([tr,tc])=>tr===r&&tc===c))return true;
+  return false;
+}
+
+function inChk(col,b2,ep,cast){
+  const b=b2||G.board,k=findK(b,col);if(!k)return false;
+  return attacked(b,k[0],k[1],col==='w'?'b':'w');
+}
+
+function legal(r,c,b2,ep2,cast2){
+  const b=b2||G.board,ep=ep2!==undefined?ep2:G.ep,cast=cast2||G.cast;
+  const p=b[r][c];if(!p)return[];
+  const col=cl(p);
+  return rawMoves(r,c,b,ep,cast).filter(([tr,tc])=>{
+    const nb=applyB(b,r,c,tr,tc,ep);
+    if(inChk(col,nb,null,null))return false;
+    if(tp(p)==='K'&&Math.abs(tc-c)===2){
+      const mid=applyB(b,r,c,r,(c+tc)/2,ep);
+      if(inChk(col,b,null,null)||inChk(col,mid,null,null))return false;
+    }
+    return true;
+  });
+}
+
+function anyLegal(col,b2,ep2,cast2){
+  const b=b2||G.board;
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++)
+    if(cl(b[r][c])===col&&legal(r,c,b,ep2,cast2).length>0)return true;
+  return false;
+}
+
+// ═══════════════════════════════════════════════════════
+//  ENGINE — improved with quiescence search + better eval
+// ═══════════════════════════════════════════════════════
+function evalPos(b){
+  let score=0, wBishops=0, bBishops=0;
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+    const p=b[r][c];if(!p)continue;
+    const col=cl(p),t=tp(p);
+    const v=VAL[t]||0;
+    const pr=col==='w'?7-r:r;
+    const pc=col==='w'?7-c:c; // keep file same for white
+    const pst=(PST[t]?.[pr]?.[pc])||0;
+    const total=v+pst;
+    score+=(col==='b'?1:-1)*total;
+    if(t==='B'){if(col==='w')wBishops++;else bBishops++;}
+  }
+  // bishop pair bonus
+  if(wBishops>=2)score-=30;
+  if(bBishops>=2)score+=30;
+  return score;
+}
+
+// quiescence search to avoid horizon effect
+function quiesce(b,alpha,beta,maxing,ep){
+  const stand=evalPos(b);
+  if(maxing){if(stand>=beta)return beta;if(stand>alpha)alpha=stand;}
+  else{if(stand<=alpha)return alpha;if(stand<beta)beta=stand;}
+
+  const col=maxing?'b':'w';
+  // only captures
+  const caps=[];
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++)
+    if(cl(b[r][c])===col)
+      for(const[tr,tc]of legal(r,c,b,ep,null))
+        if(b[tr][tc])caps.push([r,c,tr,tc,VAL[tp(b[tr][tc])]||0]);
+  // MVV-LVA sort
+  caps.sort((a,b2)=>b2[4]-a[4]);
+
+  for(const[fr,fc,tr,tc]of caps){
+    const nb=applyB(b,fr,fc,tr,tc,ep);
+    const nep=(tp(b[fr][fc])==='P'&&Math.abs(tr-fr)===2)?[(fr+tr)/2,fc]:null;
+    const v=quiesce(nb,alpha,beta,!maxing,nep);
+    if(maxing){if(v>=beta)return beta;if(v>alpha)alpha=v;}
+    else{if(v<=alpha)return alpha;if(v<beta)beta=v;}
+  }
+  return maxing?alpha:beta;
+}
+
+function minimax(b,depth,alpha,beta,maxing,ep,cast){
+  const col=maxing?'b':'w';
+  if(!anyLegal(col,b,ep,cast)){
+    return inChk(col,b,ep,cast)?(maxing?-40000:40000):0;
+  }
+  if(depth===0) return quiesce(b,alpha,beta,maxing,ep);
+
+  // collect + order moves
+  const moves=[];
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++)
+    if(cl(b[r][c])===col)
+      for(const[tr,tc]of legal(r,c,b,ep,cast)){
+        const cap=b[tr][tc]?VAL[tp(b[tr][tc])]||0:0;
+        const att=attacked(b,tr,tc,col==='w'?'b':'w')?-10:0;
+        moves.push([r,c,tr,tc, cap - (VAL[tp(b[r][c])]||0)*0.1 + att]);
+      }
+  moves.sort((a,b2)=>b2[4]-a[4]);
+
+  let best=maxing?-Infinity:Infinity;
+  for(const[fr,fc,tr,tc]of moves){
+    const nb=applyB(b,fr,fc,tr,tc,ep);
+    const nep=(tp(b[fr][fc])==='P'&&Math.abs(tr-fr)===2)?[(fr+tr)/2,fc]:null;
+    const ncast={...cast};
+    if(b[fr][fc]==='wK'){ncast.wK=false;ncast.wQ=false;}
+    if(b[fr][fc]==='bK'){ncast.bK=false;ncast.bQ=false;}
+    if(fr===7&&fc===0)ncast.wQ=false; if(fr===7&&fc===7)ncast.wK=false;
+    if(fr===0&&fc===0)ncast.bQ=false; if(fr===0&&fc===7)ncast.bK=false;
+    const v=minimax(nb,depth-1,alpha,beta,!maxing,nep,ncast);
+    if(maxing){best=Math.max(best,v);alpha=Math.max(alpha,v);if(beta<=alpha)break;}
+    else{best=Math.min(best,v);beta=Math.min(beta,v);if(beta<=alpha)break;}
+  }
+  return best;
+}
+
+// ELO → depth + noise mapping
+function eloParams(elo){
+  // True depth calibrated: 200=1,800=2,1400=3,2000=4,2500=5,3000=5+deep quiesce
+  let depth=1, noisePct=0.85, randomChance=0.8;
+  if(elo>=400){depth=1;noisePct=0.6;randomChance=0.6;}
+  if(elo>=700){depth=2;noisePct=0.3;randomChance=0.35;}
+  if(elo>=1000){depth=2;noisePct=0.15;randomChance=0.18;}
+  if(elo>=1300){depth=3;noisePct=0.06;randomChance=0.06;}
+  if(elo>=1600){depth=3;noisePct=0.02;randomChance=0.02;}
+  if(elo>=1900){depth=4;noisePct=0;randomChance=0.005;}
+  if(elo>=2200){depth=4;noisePct=0;randomChance=0;}
+  if(elo>=2500){depth=5;noisePct=0;randomChance=0;}
+  return{depth,noisePct,randomChance};
+}
+
+// ═══════════════════════════════════════════════════════
+//  GAME CONTROL
+// ═══════════════════════════════════════════════════════
+function newGame(){
+  if(G&&G.timerInterval) clearInterval(G.timerInterval);
+  G=mkState();
+  const t=+document.getElementById('time-sel').value;
+  G.timeW=t; G.timeB=t;
+  updateClocks();
+  setBotMsg(rnd('start'));
+  document.getElementById('ov').classList.remove('on');
+  updateUI(); render();
+}
+
+function onSqClick(vi,vj){
+  if(G.gameOver||G.turn!=='w') return;
+  const flip=document.getElementById('opt-flip').checked;
+  const r=flip?7-vi:vi, c=flip?7-vj:vj;
+  const p=G.board[r][c];
+  if(G.sel){
+    const[sr,sc]=G.sel;
+    const mvs=legal(sr,sc);
+    const ok=mvs.find(([tr,tc])=>tr===r&&tc===c);
+    if(ok){execMove(sr,sc,r,c,'w');return;}
+  }
+  G.sel=(p&&cl(p)==='w')?[r,c]:null;
+  render();
+}
+
+async function execMove(fr,fc,tr,tc,who){
+  // Save history for undo
+  G.hist.push({
+    board:G.board.map(r=>[...r]),cast:{...G.cast},ep:G.ep,last:G.last,
+    turn:G.turn,botCap:[...G.botCap],youCap:[...G.youCap],fullMv:G.fullMv,
+    timeW:G.timeW,timeB:G.timeB
+  });
+
+  const p=G.board[fr][fc];
+  const captured=G.board[tr][tc];
+  let epCap=null;
+
+  if(tp(p)==='P'&&Math.abs(fc-tc)===1&&!G.board[tr][tc]){epCap=G.board[fr][tc];G.board[fr][tc]=null;}
+
+  // castling rights
+  if(p==='wK'){G.cast.wK=false;G.cast.wQ=false;}if(p==='bK'){G.cast.bK=false;G.cast.bQ=false;}
+  if(fr===7&&fc===0)G.cast.wQ=false;if(fr===7&&fc===7)G.cast.wK=false;
+  if(fr===0&&fc===0)G.cast.bQ=false;if(fr===0&&fc===7)G.cast.bK=false;
+
+  G.ep=null;
+  if(tp(p)==='P'&&Math.abs(tr-fr)===2)G.ep=[(fr+tr)/2,fc];
+
+  if(tp(p)==='K'){
+    if(tc===6&&fc===4){G.board[fr][5]=G.board[fr][7];G.board[fr][7]=null;}
+    if(tc===2&&fc===4){G.board[fr][3]=G.board[fr][0];G.board[fr][0]=null;}
+  }
+
+  // promotion?
+  let promo='Q';
+  if(tp(p)==='P'&&(tr===0||tr===7)){
+    if(who==='w'){
+      promo=await askPromo(cl(p));
+    } else {
+      promo = G._sfPromo || 'Q';
+    }
+  }
+
+  G.board[tr][tc]=p; G.board[fr][fc]=null;
+  if(tp(p)==='P'&&(tr===0||tr===7))G.board[tr][tc]=(cl(p))+promo;
+
+  G.last={fr,fc,tr,tc};
+  G.sel=null;
+
+  const eaten=captured||epCap;
+  if(eaten){if(who==='w')G.youCap.push(eaten);else G.botCap.push(eaten);}
+  if(who==='b')G.fullMv++;
+
+  playSound(eaten?'capture':'move');
+
+  const opp=who==='w'?'b':'w';
+  const oppChk=inChk(opp);
+  const oppMv=anyLegal(opp);
+
+  G.turn=opp;
+
+  if(!oppMv){
+    G.gameOver=true;
+    render(); updateUI();
+    if(oppChk){
+      if(opp==='b'){setBotMsg('مستحيل! كش ملك؟ ده حظ بس!');showOv('🎉','كش ملك — كسبت!','أنت أفضل مني النهارده! العب تاني؟');}
+      else{setBotMsg(rnd('win'));showOv('💀','كش ملك — خسرت!',rnd('win'));}
+    } else {
+      setBotMsg('تعادل بالاستعاق!');showOv('🤝','تعادل!','لا أحد يكسب هالمرة.');
+    }
+    stopClock(); return;
+  }
+
+  if(oppChk) setBotMsg(opp==='b'?rnd('botCheck'):rnd('playerCheck'));
+  else if(eaten) setBotMsg(who==='w'?rnd('playerCap'):rnd('botCap'));
+  else if(who==='w') setBotMsg(rnd('myMove'));
+
+  render(); updateUI();
+  startClock();
+
+  if(G.turn==='b') {
+    const delay=+document.getElementById('think-sel').value;
+    document.getElementById('think').classList.add('on');
+    setTimeout(doBotMove, delay);
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+//  STOCKFISH — تشغيل مباشر في الصفحة بدون Worker
+// ═══════════════════════════════════════════════════════
+let sf = null;
+let sfReady = false;
+let sfCallback = null;
+
+function initStockfish(){
+  updateSfStatus('⏳ بيتحمل Stockfish...');
+
+  // نحمل stockfish كـ script مباشرة في الصفحة
+  const script = document.createElement('script');
+  script.src = 'https://cdn.jsdelivr.net/npm/stockfish@16.0.0/src/stockfish.js';
+
+  script.onload = function(){
+    try {
+      // stockfish.js بيعمل self.onmessage = ... لما يتحمل
+      // نستخدمه في الـ main thread مباشرة عن طريق postMessage simulation
+      const fakeWorker = {
+        _listeners: [],
+        _outListeners: [],
+        postMessage: function(msg){
+          // بعت الأمر لـ stockfish
+          if(this._inHandler) this._inHandler({data: msg});
+        },
+        onmessage: null,
+        addEventListener: function(t, fn){ this._outListeners.push(fn); }
+      };
+
+      // stockfish بيستخدم self.postMessage لبعت النتايج
+      const origPost = self.postMessage;
+      // نحتاج نشغله بطريقة تانية
+
+      // الطريقة الصح: Stockfish من nmrugg بيعمل STOCKFISH global
+      if(typeof STOCKFISH === 'function'){
+        const engine = STOCKFISH();
+        engine.onmessage = function(line){
+          if(typeof line === 'object') line = line.data;
+          if(line === 'readyok'){ sfReady=true; updateSfStatus('✅ Stockfish شغال 🔥'); return; }
+          if(line.startsWith('bestmove') && sfCallback){
+            const mv = line.split(' ')[1];
+            sfCallback((mv && mv!=='(none)') ? mv : null);
+            sfCallback = null;
+          }
+        };
+        sf = { postMessage: function(cmd){ engine.postMessage(cmd); } };
+        engine.postMessage('uci');
+        engine.postMessage('isready');
+      } else {
+        updateSfStatus('⚡ إنجن محلي');
+      }
+    } catch(e){
+      updateSfStatus('⚡ إنجن محلي');
+    }
+  };
+
+  script.onerror = function(){
+    updateSfStatus('⚡ إنجن محلي');
+  };
+
+  document.head.appendChild(script);
+}
+
+function updateSfStatus(msg){
+  const el = document.getElementById('sf-status');
+  if(el) el.textContent = msg;
+}
+
+// ── FEN Generator ──
+function boardToFEN(){
+  let fen='';
+  for(let r=0;r<8;r++){
+    let empty=0;
+    for(let c=0;c<8;c++){
+      const p=G.board[r][c];
+      if(!p){ empty++; }
+      else{
+        if(empty){fen+=empty;empty=0;}
+        const t=tp(p),col=cl(p);
+        const ch=t==='N'?'n':t.toLowerCase();
+        fen+=col==='w'?ch.toUpperCase():ch;
+      }
+    }
+    if(empty) fen+=empty;
+    if(r<7) fen+='/';
+  }
+  fen+=' '+(G.turn==='w'?'w':'b')+' ';
+  let cast='';
+  if(G.cast.wK)cast+='K'; if(G.cast.wQ)cast+='Q';
+  if(G.cast.bK)cast+='k'; if(G.cast.bQ)cast+='q';
+  fen+=(cast||'-')+' ';
+  if(G.ep) fen+=String.fromCharCode(97+G.ep[1])+(8-G.ep[0]);
+  else fen+='-';
+  fen+=' 0 '+G.fullMv;
+  return fen;
+}
+
+function uciToCoords(uci){
+  return{
+    fc:uci.charCodeAt(0)-97,
+    fr:8-parseInt(uci[1]),
+    tc:uci.charCodeAt(2)-97,
+    tr:8-parseInt(uci[3]),
+    promo:uci.length>4?uci[4].toUpperCase():null
+  };
+}
+
+function eloToSkill(elo){
+  return{ elo, depth:elo<600?2:elo<1000?3:elo<1400?5:elo<1800?8:elo<2200?12:elo<2600?16:20 };
+}
+
+function doBotMove(){
+  if(G.gameOver){document.getElementById('think').classList.remove('on');return;}
+
+  if(sf && sfReady){
+    const{elo,depth}=eloToSkill(ELO);
+    const fen=boardToFEN();
+    sf.postMessage('ucinewgame');
+    if(elo<2800){
+      sf.postMessage('setoption name UCI_LimitStrength value true');
+      sf.postMessage(`setoption name UCI_Elo value ${elo}`);
+    } else {
+      sf.postMessage('setoption name UCI_LimitStrength value false');
+    }
+    sf.postMessage(`position fen ${fen}`);
+    sf.postMessage(`go depth ${depth}`);
+    sfCallback=function(uciMove){
+      document.getElementById('think').classList.remove('on');
+      if(!uciMove){fallbackBotMove();return;}
+      const{fr,fc,tr,tc,promo}=uciToCoords(uciMove);
+      if(promo&&tp(G.board[fr][fc])==='P') G._sfPromo=promo;
+      execMove(fr,fc,tr,tc,'b');
+      G._sfPromo=null;
+    };
+  } else {
+    fallbackBotMove();
+  }
+}
+
+function fallbackBotMove(){
+  const{depth,noisePct,randomChance}=eloParams(ELO);
+  const allMoves=[];
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++)
+    if(cl(G.board[r][c])==='b')
+      for(const[tr,tc]of legal(r,c))allMoves.push([r,c,tr,tc]);
+  if(!allMoves.length){document.getElementById('think').classList.remove('on');return;}
+  let bestMove;
+  if(Math.random()<randomChance){
+    bestMove=allMoves[Math.floor(Math.random()*allMoves.length)];
+  } else {
+    let bestVal=-Infinity;
+    allMoves.sort(()=>Math.random()-.5);
+    allMoves.sort((a,b2)=>(G.board[b2[2]][b2[3]]?VAL[tp(G.board[b2[2]][b2[3]])]||0:0)-(G.board[a[2]][a[3]]?VAL[tp(G.board[a[2]][a[3]])]||0:0));
+    for(const[fr,fc,tr,tc]of allMoves){
+      const nb=applyB(G.board,fr,fc,tr,tc,G.ep);
+      const nep=(tp(G.board[fr][fc])==='P'&&Math.abs(tr-fr)===2)?[(fr+tr)/2,fc]:null;
+      const ncast={...G.cast};
+      if(G.board[fr][fc]==='bK'){ncast.bK=false;ncast.bQ=false;}
+      if(fr===0&&fc===0)ncast.bQ=false;if(fr===0&&fc===7)ncast.bK=false;
+      const v=minimax(nb,depth-1,-Infinity,Infinity,false,nep,ncast);
+      const noise=(Math.random()-0.5)*noisePct*80;
+      if(v+noise>bestVal){bestVal=v+noise;bestMove=[fr,fc,tr,tc];}
+    }
+  }
+  document.getElementById('think').classList.remove('on');
+  if(bestMove) execMove(...bestMove,'b');
+}
+
+function undoMove(){
+  if(G.hist.length<2)return;
+  const n=2; // undo player + bot
+  for(let i=0;i<n;i++){if(!G.hist.length)break;const s=G.hist.pop();Object.assign(G,s);G.cast={...s.cast};}
+  G.gameOver=false; G.sel=null;
+  stopClock();
+  if(document.getElementById('opt-msgs').checked) setBotMsg('تراجعت؟ خايف يا بطل؟ 😏');
+  render(); updateUI();
+}
+
+function resign(){
+  if(G.gameOver)return;
+  G.gameOver=true; stopClock();
+  showOv('🏳','استسلمت!','قررت الاستسلام. البوت يشكرك على اللعبة!');
+}
+
+function offerDraw(){
+  if(G.gameOver)return;
+  if(document.getElementById('opt-msgs').checked) setBotMsg('تعادل؟ لأ! أنا هكسبك! 😂');
+}
+
+// ═══════════════════════════════════════════════════════
+//  PROMOTION DIALOG
+// ═══════════════════════════════════════════════════════
+function askPromo(col){
+  return new Promise(resolve=>{
+    const modal=document.getElementById('promo-modal');
+    const choices=document.getElementById('promo-choices');
+    choices.innerHTML='';
+    const ps=['Q','R','B','N'];
+    ps.forEach(t=>{
+      const sp=document.createElement('span');
+      sp.textContent=UNI[col+t];
+      sp.onclick=()=>{modal.classList.remove('on');resolve(t);};
+      choices.appendChild(sp);
+    });
+    modal.classList.add('on');
+  });
+}
+
+// ═══════════════════════════════════════════════════════
+//  CLOCKS
+// ═══════════════════════════════════════════════════════
+function startClock(){
+  if(!G.timeW&&!G.timeB)return;
+  stopClock();
+  G.timerInterval=setInterval(()=>{
+    if(G.gameOver){stopClock();return;}
+    if(G.turn==='w'){G.timeW--;if(G.timeW<=0){G.timeW=0;stopClock();G.gameOver=true;showOv('⏰','نفد الوقت!','البوت يفوز بالوقت!');}}
+    else{G.timeB--;if(G.timeB<=0){G.timeB=0;stopClock();G.gameOver=true;showOv('⏰','نفد الوقت!','وقتك نفد! البوت يفوز!');}}
+    updateClocks();
+  },1000);
+}
+function stopClock(){if(G.timerInterval){clearInterval(G.timerInterval);G.timerInterval=null;}}
+function fmtTime(s){if(!s&&s!==0)return'—';const m=Math.floor(s/60),sec=s%60;return`${m}:${sec.toString().padStart(2,'0')}`;}
+function updateClocks(){
+  const hasTime=!!+document.getElementById('time-sel').value;
+  ['bot','you'].forEach(id=>{
+    const el=document.getElementById('clock-'+id);
+    el.classList.toggle('hidden',!hasTime);
+  });
+  if(!hasTime)return;
+  const cb=document.getElementById('clock-bot'),cy=document.getElementById('clock-you');
+  cb.textContent=fmtTime(G.timeB); cy.textContent=fmtTime(G.timeW);
+  cb.className='pclock'+(G.turn==='b'?' active':'')+(G.timeB<30?' low':'');
+  cy.className='pclock'+(G.turn==='w'?' active':'')+(G.timeW<30?' low':'');
+}
+function onTimeChange(){
+  const t=+document.getElementById('time-sel').value;
+  G.timeW=t; G.timeB=t; updateClocks();
+}
+
+// ═══════════════════════════════════════════════════════
+//  SOUND
+// ═══════════════════════════════════════════════════════
+let audioCtx;
+function playSound(type){
+  if(!document.getElementById('opt-sound').checked)return;
+  try{
+    if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+    const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
+    osc.connect(gain);gain.connect(audioCtx.destination);
+    if(type==='move'){osc.frequency.value=440;gain.gain.setValueAtTime(0.1,audioCtx.currentTime);gain.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+0.15);}
+    else{osc.frequency.value=300;osc.frequency.exponentialRampToValueAtTime(200,audioCtx.currentTime+0.1);gain.gain.setValueAtTime(0.15,audioCtx.currentTime);gain.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+0.2);}
+    osc.start();osc.stop(audioCtx.currentTime+0.2);
+  }catch(e){}
+}
+
+// ═══════════════════════════════════════════════════════
+//  RENDER
+// ═══════════════════════════════════════════════════════
+function render(){
+  const bd=document.getElementById('board');
+  bd.innerHTML='';
+  const flip=document.getElementById('opt-flip').checked;
+  const hints=document.getElementById('opt-hints').checked&&G.sel?
+    new Set(legal(G.sel[0],G.sel[1]).map(([r,c])=>r+','+c)):new Set();
+  const lmove=document.getElementById('opt-lmove').checked;
+
+  // vi/vj = visual row/col (0=top-left on screen)
+  // Without flip: vi=0 → board row 0 (black back rank, rank 8)
+  //               vi=7 → board row 7 (white back rank, rank 1)
+  // With flip:    vi=0 → board row 7 (white back rank), vi=7 → board row 0
+  for(let vi=0;vi<8;vi++)for(let vj=0;vj<8;vj++){
+    const r = flip ? 7-vi : vi;
+    const c = flip ? 7-vj : vj;
+    const sq=document.createElement('div');
+    // Chess coloring: a1=(r=7,c=0) is light, sum=7 odd → light when (r+c)%2===1
+    sq.className='sq '+((r+c)%2===1?'light':'dark');
+    if(lmove&&G.last){if(r===G.last.fr&&c===G.last.fc)sq.classList.add('lf');if(r===G.last.tr&&c===G.last.tc)sq.classList.add('lt');}
+    if(G.sel&&G.sel[0]===r&&G.sel[1]===c)sq.classList.add('sel');
+    if(hints.has(r+','+c)){if(G.board[r][c]&&cl(G.board[r][c])!==G.turn)sq.classList.add('hcap');else sq.classList.add('hint');}
+    if((G.board[r][c]==='wK'&&inChk('w'))||(G.board[r][c]==='bK'&&inChk('b')))sq.classList.add('chk');
+
+    if(G.board[r][c]){
+      const sp=document.createElement('span');
+      sp.textContent=UNI[G.board[r][c]];
+      // white pieces: light color with dark shadow; black pieces: dark with shadow
+      sp.style.color = cl(G.board[r][c])==='w' ? '#ffffff' : '#1a1a1a';
+      sp.style.textShadow = cl(G.board[r][c])==='w'
+        ? '0 1px 3px rgba(0,0,0,0.9), 0 0 1px #000'
+        : '0 1px 2px rgba(255,255,255,0.25)';
+      sq.appendChild(sp);
+    }
+    sq.addEventListener('click',()=>onSqClick(vi,vj));
+    bd.appendChild(sq);
+  }
+
+  // captured
+  document.getElementById('bot-cap').textContent=G.botCap.map(p=>UNI[p]).join('');
+  document.getElementById('you-cap').textContent=G.youCap.map(p=>UNI[p]).join('');
+  updateClocks();
+  updateCoords();
+}
+
+// ═══════════════════════════════════════════════════════
+//  COORD LABELS — dynamic (respects flip)
+// ═══════════════════════════════════════════════════════
+function updateCoords(){
+  const flip=document.getElementById('opt-flip').checked;
+  const rc=document.getElementById('rcol'),fr=document.getElementById('frow');
+  rc.innerHTML=''; fr.innerHTML='';
+  // ranks: top visual row → rank 8 (no flip) or rank 1 (flip)
+  for(let vi=0;vi<8;vi++){
+    const rank = flip ? vi+1 : 8-vi;
+    const d=document.createElement('div');d.className='lb';d.textContent=rank;rc.appendChild(d);
+  }
+  // files: left visual col → a (no flip) or h (flip)
+  for(let vj=0;vj<8;vj++){
+    const file = flip ? String.fromCharCode(104-vj) : String.fromCharCode(97+vj);
+    const d=document.createElement('div');d.className='lb';d.textContent=file;fr.appendChild(d);
+  }
+}
+(function(){ updateCoords(); })();
+
+// ═══════════════════════════════════════════════════════
+//  UI HELPERS
+// ═══════════════════════════════════════════════════════
+function updateUI(){
+  document.getElementById('st-turn').textContent=G.turn==='w'?'أنت':'البوت';
+  document.getElementById('st-mv').textContent=G.fullMv;
+  const total=G.botCap.length+G.youCap.length;
+  document.getElementById('st-ph').textContent=total<8?'افتتاح':total<22?'وسط اللعبة':'نهاية';
+  const wChk=inChk('w'),bChk=inChk('b');
+  document.getElementById('st-st').textContent=wChk?'⚠ كش عليك':bChk?'⚠ كش على البوت':'—';
+}
+
+function showOv(ico,ttl,sub){
+  document.getElementById('ov-ico').textContent=ico;
+  document.getElementById('ov-ttl').textContent=ttl;
+  document.getElementById('ov-sub').textContent=sub;
+  document.getElementById('ov').classList.add('on');
+}
+
+function toggleOpts(){
+  const b=document.getElementById('opts-body'),a=document.getElementById('opts-arr');
+  b.classList.toggle('open');a.textContent=b.classList.contains('open')?'▲':'▼';
+}
+
+// ═══════════════════════════════════════════════════════
+//  ELO
+// ═══════════════════════════════════════════════════════
+const tiers=[[200,'🐣 مبتدئ'],[500,'🟢 ضعيف'],[800,'🔵 عادي'],[1100,'🟡 متوسط'],[1400,'🟠 جيد'],[1700,'🔴 متقدم'],[2000,'🟣 خبير'],[2300,'⚫ ماستر'],[2600,'👑 Grand Master']];
+function eloTierStr(v){for(let i=tiers.length-1;i>=0;i--)if(v>=tiers[i][0])return tiers[i][1];return tiers[0][1];}
+
+function setElo(v){
+  ELO=v;
+  document.getElementById('elo-val').textContent=v;
+  document.getElementById('elo-tier').textContent=eloTierStr(v);
+  document.getElementById('bot-elo-badge').textContent='ELO '+v;
+  const pct=((v-200)/(3000-200)*100).toFixed(1);
+  document.getElementById('elo-sl').style.setProperty('--p',pct+'%');
+}
+
+// ═══════════════════════════════════════════════════════
+//  BOT MESSAGES
+// ═══════════════════════════════════════════════════════
+const MSGS={
+  start:['اختار مستواك واضغط لعبة جديدة! 🎯','جاهز؟ بالتوفيق! 😎','اللعبة بدأت! فكر كويس 🤔'],
+  myMove:['شايف ده؟ هكذا يلعب الكبار 😏','حركتي! ردّ لو قادر 😤','خطة محكمة... 🧠'],
+  botCap:['أكلت قطعتك! شكراً 😈','واحدة أقل ليك!','قطعتك بتاعتي دلوقتي 😏'],
+  playerCap:['تمتع دلوقتي... فخ بينتظرك 😒','خدها... مش هيفرق 😏'],
+  botCheck:['كش! فين هتهرب؟ 😈','كش ملك يا سيدي! ⚡'],
+  playerCheck:['كش علي؟ تمام... هتتفاجأ 😤'],
+  win:['فين الكلام الكبير دلوقتي؟! 🤣','كنت عارف إنك هتخسر! 😈'],
+};
+const rnd=k=>{const a=MSGS[k];return a[Math.floor(Math.random()*a.length)];};
+function setBotMsg(msg){
+  if(!document.getElementById('opt-msgs')?.checked&&msg!=='اختار مستواك واضغط لعبة جديدة! 🎯')return;
+  const el=document.getElementById('bmsg');
+  el.textContent=msg;el.classList.remove('fl');void el.offsetWidth;el.classList.add('fl');
+}
+
+// ═══════════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════════
+setElo(1200);
+newGame();
+initStockfish();
+</script>
+</body>
+</html>
